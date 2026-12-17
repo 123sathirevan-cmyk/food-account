@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ta"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Food Account</title>
+<style>
+*{box-sizing:border-box}body{font-family:system-ui,Arial;margin:0;background:#f3f6fb;color:#172033;padding:16px}
+header{background:#174ea6;color:white;padding:18px;border-radius:16px;margin-bottom:14px}h1{font-size:23px;margin:0 0 8px}
+.bar,.person{background:white;border-radius:14px;padding:14px;margin:12px 0;box-shadow:0 2px 10px #0000000c}
+input,button{font:inherit;padding:10px;border:1px solid #ccd5e2;border-radius:9px}input{width:100%;min-width:0}
+button{background:#174ea6;color:white;border:0;margin:4px 3px 4px 0}.danger{background:#b42318}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.total{font-weight:700;color:#174ea6}label{font-size:13px;color:#526078}
+</style></head><body>
+<header><h1>🍽️ Food Account</h1><div>தினசரி உணவு செலவு கணக்கு</div></header>
+<section class="bar"><div class="grid"><label>தேதி<input type="date" id="date"></label><label>ஒருவருக்கான பட்ஜெட் (₹)<input type="number" id="budget" value="220" min="0"></label></div>
+<p class="total" id="overall">அனைவரின் மொத்த செலவு: ₹0</p><button onclick="addPerson()">+ நபரைச் சேர்</button><button class="danger" onclick="resetAll()">அனைத்தையும் ரீசெட்</button></section><div id="people"></div>
+<script>
+const defaults=["Jack","Kumar","Ravi","Mani","Raja"];let people=defaults.map(name=>({name,tea:0,breakfast:0,lunch:0,dinner:0}));const fields=[["tea","Tea"],["breakfast","Breakfast"],["lunch","Lunch"],["dinner","Dinner"]];
+document.getElementById("date").value=new Date().toISOString().slice(0,10);
+function money(n){return "₹"+Number(n||0).toFixed(2)}
+function render(){const root=document.getElementById("people");root.innerHTML="";let grand=0;people.forEach((p,i)=>{let total=fields.reduce((s,[k])=>s+Number(p[k]||0),0);grand+=total;let card=document.createElement("section");card.className="person";card.innerHTML='<label>பெயர்</label><input value="'+esc(p.name)+'" oninput="people['+i+'].name=this.value"><div class="grid" style="margin-top:10px">'+fields.map(([k,t])=>'<label>'+t+' (₹)<input type="number" min="0" step="0.01" value="'+p[k]+'" oninput="people['+i+'].'+k+'=this.value;renderTotals()"></label>').join("")+'</div><p class="total" id="t'+i+'">மொத்தம்: '+money(total)+' · மீதி: '+money(Number(document.getElementById("budget").value)-total)+'</p><button class="danger" onclick="removePerson('+i+')">நீக்கு</button>';root.appendChild(card)});document.getElementById("overall").textContent="அனைவரின் மொத்த செலவு: "+money(grand)}
+function renderTotals(){let grand=0;people.forEach((p,i)=>{let t=fields.reduce((s,[k])=>s+Number(p[k]||0),0);grand+=t;let el=document.getElementById("t"+i);if(el)el.textContent='மொத்தம்: '+money(t)+' · மீதி: '+money(Number(document.getElementById("budget").value)-t)});document.getElementById("overall").textContent="அனைவரின் மொத்த செலவு: "+money(grand)}
+function addPerson(){people.push({name:"புதிய நபர்",tea:0,breakfast:0,lunch:0,dinner:0});render()}function removePerson(i){people.splice(i,1);render()}
+function resetAll(){if(confirm("அனைத்து செலவுகளையும் அழிக்கவா?")){people=people.map(p=>({...p,tea:0,breakfast:0,lunch:0,dinner:0}));render()}}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+document.getElementById("budget").addEventListener("input",renderTotals);render();
+</script></body></html>
