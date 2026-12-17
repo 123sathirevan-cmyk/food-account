@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ta">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily Food Account</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Noto Sans Tamil",sans-serif;color:#172033;background:#f3f6fb}
+*{box-sizing:border-box}
+body{margin:0;padding:14px}
+.wrap{max-width:980px;margin:auto}
+header{background:#173b70;color:white;padding:18px;border-radius:17px;margin-bottom:14px}
+h1{font-size:22px;margin:0 0 6px}
+.sub{font-size:13px;opacity:.9}
+.settings{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin-top:13px}
+.settings label{font-size:13px}
+.settings input{display:block;margin-top:4px;width:125px;padding:9px;border:0;border-radius:8px;font:inherit}
+.person{background:white;border-radius:14px;padding:14px;margin:11px 0;box-shadow:0 3px 14px #17203312}
+.grid{display:grid;grid-template-columns:1.3fr repeat(4,1fr);gap:8px;align-items:end}
+.field label{display:block;font-size:12px;color:#526078;margin-bottom:5px}
+.field input{width:100%;min-width:0;border:1px solid #d6deea;border-radius:8px;padding:10px;font:inherit;background:#fbfcff}
+.name input{font-weight:650}
+.results{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.pill{background:#eef4ff;border-radius:9px;padding:8px 11px;font-size:13px}
+.pill strong{display:block;font-size:17px;margin-top:2px}
+.balance{background:#e9f8ef}
+.negative{background:#fff0ed}
+button{border:0;border-radius:9px;padding:10px 14px;font:inherit;font-weight:650;cursor:pointer}
+.add{background:#176b45;color:white;width:100%;margin:8px 0}
+.remove{background:#fff0ed;color:#a12d20;margin-left:auto;padding:8px 10px;font-size:12px}
+.totalbox{background:#173b70;color:white;border-radius:14px;padding:15px;margin-top:14px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.totalbox strong{display:block;font-size:21px;margin-top:3px}
+.note{font-size:12px;color:#68758b;margin:12px 2px}
+@media(max-width:620px){.grid{grid-template-columns:1fr 1fr}.name{grid-column:1/-1}.remove{grid-column:1/-1;margin-left:0;width:100%}h1{font-size:20px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <h1>தினசரி சாப்பாட்டு கணக்கு</h1>
+ <div class="sub">தேநீர் · காலை உணவு · மதிய உணவு · இரவு உணவு — செலவும் மீதியும் தானாக கணக்காகும்</div>
+ <div class="settings">
+  <label>தேதி<input id="day" type="date"></label>
+  <label>ஒருவருக்கான தினசரி Budget ₹<input id="budget" type="number" min="0" step="1" value="220"></label>
+ </div>
+</header>
+<div id="people"></div>
+<button class="add" id="addPerson">＋ இன்னொரு நபரைச் சேர்க்கவும்</button>
+<section class="totalbox">
+ <div>அனைவரின் மொத்த செலவு<strong id="allSpent">₹0</strong></div>
+ <div>அனைவரின் மொத்த மீதி<strong id="allBalance">₹1,100</strong></div>
+ <div>நபர்கள் எண்ணிக்கை<strong id="count">5</strong></div>
+</section>
+<div class="note">இது Trial மாதிரி. இதில் உள்ளீடுகள் தற்காலிகம்; பக்கத்தை மூடினால் சேமிக்கப்படாது.</div>
+</div>
+<script>
+const root=document.getElementById('people');
+const initialNames=['Jack','Kumar','Ravi','Mani','Raja'];
+const money=n=>'₹'+(Number(n)||0).toLocaleString('en-IN',{maximumFractionDigits:2});
+function addPerson(name=''){
+ const card=document.createElement('section'); card.className='person';
+ card.innerHTML=`
+  <div class="grid">
+   <div class="field name"><label>நபர் பெயர்</label><input class="personName" placeholder="பெயர் உள்ளிடவும்"></div>
+   <div class="field"><label>தேநீர் ₹</label><input class="meal" type="number" min="0" step="1" value="0"></div>
+   <div class="field"><label>காலை உணவு ₹</label><input class="meal" type="number" min="0" step="1" value="0"></div>
+   <div class="field"><label>மதிய உணவு ₹</label><input class="meal" type="number" min="0" step="1" value="0"></div>
+   <div class="field"><label>இரவு உணவு ₹</label><input class="meal" type="number" min="0" step="1" value="0"></div>
+  </div>
+  <div class="results">
+   <div class="pill">மொத்த செலவு<strong class="spent">₹0</strong></div>
+   <div class="pill balance">மீதித் தொகை<strong class="remaining">₹220</strong></div>
+   <button class="remove" type="button">இந்த நபரை நீக்கு</button>
+  </div>`;
+ card.querySelector('.personName').value=name;
+ card.querySelector('.remove').addEventListener('click',()=>{card.remove();update()});
+ root.appendChild(card); update();
+}
+function update(){
+ const budget=Math.max(0,Number(document.getElementById('budget').value)||0);
+ let spentAll=0,balanceAll=0;
+ document.querySelectorAll('.person').forEach(card=>{
+  const sum=[...card.querySelectorAll('.meal')].reduce((a,x)=>a+Math.max(0,Number(x.value)||0),0);
+  const balance=budget-sum;
+  card.querySelector('.spent').textContent=money(sum);
+  card.querySelector('.remaining').textContent=money(balance);
+  card.querySelector('.remaining').parentElement.classList.toggle('negative',balance<0);
+  card.querySelector('.remaining').parentElement.classList.toggle('balance',balance>=0);
+  spentAll+=sum; balanceAll+=balance;
+ });
+ document.getElementById('allSpent').textContent=money(spentAll);
+ document.getElementById('allBalance').textContent=money(balanceAll);
+ document.getElementById('count').textContent=document.querySelectorAll('.person').length;
+}
+initialNames.forEach(addPerson);
+document.getElementById('addPerson').addEventListener('click',()=>addPerson(''));
+document.addEventListener('input',e=>{if(e.target.matches('.meal,.personName,#budget'))update()});
+document.getElementById('day').value=new Date().toISOString().slice(0,10);
+</script>
+</body>
+</html>
